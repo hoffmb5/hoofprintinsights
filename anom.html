@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANOM Phone Interactive Demo — Operation Trojan Shield</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Roboto:wght@100;300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #040406; min-height: 100vh; font-family: 'Roboto', sans-serif; }
+  input::placeholder { color: #333; }
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #222; border-radius: 3px; }
+  button { font-family: inherit; }
+
+  @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes glowPulse { 0%,100% { box-shadow: 0 0 16px rgba(0,255,136,0.08); } 50% { box-shadow: 0 0 32px rgba(0,255,136,0.2); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const PHASE = {
+  BOOT: "boot", LOCK: "lock", DECOY: "decoy", REAL_HOME: "real_home",
+  CALCULATOR: "calculator", ANOM_LOGIN: "anom_login", ANOM_CHAT: "anom_chat", FBI_REVEAL: "fbi_reveal",
+};
+
+const DECOY_PIN = "1234";
+const REAL_PIN = "4782";
+const SECRET_CALC = "147258=";
+
+const FAKE_CONTACTS = [
+  { id: 1, name: "Ghost_R", avatar: "\u{1F534}", status: "online", unread: 2 },
+  { id: 2, name: "ShadowX", avatar: "\u{1F7E1}", status: "online", unread: 0 },
+  { id: 3, name: "El_Patron", avatar: "\u{1F7E2}", status: "offline", unread: 1 },
+  { id: 4, name: "Nordic_W", avatar: "\u{1F535}", status: "online", unread: 0 },
+  { id: 5, name: "Cobra_88", avatar: "\u{1F7E3}", status: "offline", unread: 3 },
+];
+
+const FAKE_MESSAGES = [
+  { from: "Ghost_R", text: "Shipment arrives Tuesday. 200 units.", time: "10:32 AM", sent: false },
+  { from: "You", text: "Which port?", time: "10:33 AM", sent: true },
+  { from: "Ghost_R", text: "Rotterdam. Same contact as last time.", time: "10:35 AM", sent: false },
+  { from: "You", text: "Payment ready. Crypto only.", time: "10:36 AM", sent: true },
+  { from: "Ghost_R", text: "Understood. Will confirm when loaded.", time: "10:38 AM", sent: false },
+];
+
+/* ─── Pixel 4a Status Bar ─── */
+function PixelStatusBar() {
+  return (
+    <div style={{
+      display: "flex", justifyContent: "space-between", alignItems: "center",
+      padding: "8px 18px 4px", fontSize: "11px", fontWeight: 500,
+      color: "#fff", fontFamily: "'Roboto', sans-serif", height: "28px",
+    }}>
+      <span style={{ fontSize: "11px", paddingLeft: "16px" }}>11:42</span>
+      <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 00-6 0zm-4-4l2 2a7.074 7.074 0 0110 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+        <svg width="14" height="10" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="0.5" fill="#fff"/><rect x="4" y="5" width="3" height="7" rx="0.5" fill="#fff"/><rect x="8" y="3" width="3" height="9" rx="0.5" fill="#fff"/><rect x="12" y="0" width="3" height="12" rx="0.5" fill="#fff"/></svg>
+        <svg width="22" height="11" viewBox="0 0 25 12"><rect x="0" y="1" width="20" height="10" rx="2.5" stroke="#fff" strokeWidth="1.2" fill="none"/><rect x="20.5" y="3.5" width="2.5" height="5" rx="1" fill="#fff" opacity="0.4"/><rect x="1.5" y="2.5" width="14" height="7" rx="1.5" fill="#4ade80"/></svg>
+      </div>
+    </div>
+  );
+}
+
+/* ─── ArcaneOS Boot Screen ─── */
+function BootScreen({ onDone }) {
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    const iv = setInterval(() => setProgress(p => {
+      if (p >= 100) { clearInterval(iv); setTimeout(onDone, 400); return 100; }
+      return p + 2;
+    }), 50);
+    return () => clearInterval(iv);
+  }, [onDone]);
+
+  return (
+    <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#000" }}>
+      <div style={{ fontSize: "22px", fontWeight: 300, letterSpacing: "8px", color: "#888", fontFamily: "'IBM Plex Mono', monospace", marginBottom: "6px" }}>
+        ARCANE<span style={{ color: "#4ade80" }}>OS</span>
+      </div>
+      <div style={{ color: "#333", fontSize: "9px", letterSpacing: "3px", fontFamily: "'IBM Plex Mono', monospace", marginBottom: "30px" }}>v2.1.4-stable</div>
+      <div style={{ width: "120px", height: "2px", background: "#1a1a1a", borderRadius: "1px", overflow: "hidden" }}>
+        <div style={{ width: progress + "%", height: "100%", background: "#4ade80", transition: "width 0.05s linear", borderRadius: "1px" }}/>
+      </div>
+      <div style={{ color: "#333", fontSize: "8px", fontFamily: "'IBM Plex Mono', monospace", marginTop: "10px" }}>
+        {progress < 30 ? "Verifying system integrity..." : progress < 70 ? "Loading secure environment..." : "Starting..."}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Lock Screen with PIN Scramble ─── */
+function LockScreen({ onUnlock }) {
+  const [dots, setDots] = useState([]);
+  const [pinStr, setPinStr] = useState("");
+  const [scrambled, setScrambled] = useState([]);
+  const [error, setError] = useState(false);
+  const [showHint, setShowHint] = useState(true);
+
+  const scrambleDigits = () => {
+    const digits = [0,1,2,3,4,5,6,7,8,9];
+    for (let i = digits.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [digits[i], digits[j]] = [digits[j], digits[i]];
+    }
+    return digits;
+  };
+
+  useEffect(() => {
+    setScrambled(scrambleDigits());
+    const t = setTimeout(() => setShowHint(false), 6000);
+    return () => clearTimeout(t);
+  }, []);
+
+  const handleTap = (n) => {
+    if (dots.length >= 6) return;
+    const next = [...dots, n];
+    const nextPin = pinStr + n;
+    setDots(next);
+    setPinStr(nextPin);
+    setError(false);
+    if (next.length === 4) {
+      setTimeout(() => {
+        if (nextPin === DECOY_PIN) { onUnlock("decoy"); }
+        else if (nextPin === REAL_PIN) { onUnlock("real"); }
+        else { setError(true); setDots([]); setPinStr(""); setScrambled(scrambleDigits()); }
+      }, 300);
+    }
+  };
+
+  const gridDigits = scrambled.length > 0 ? [scrambled[1],scrambled[2],scrambled[3],scrambled[4],scrambled[5],scrambled[6],scrambled[7],scrambled[8],scrambled[9],null,scrambled[0],null] : [];
+
+  return (
+    <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", background: "#000", position: "relative" }}>
+      <PixelStatusBar />
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%" }}>
+        <div style={{ fontSize: "52px", fontWeight: 200, color: "#fff", fontFamily: "'Roboto', sans-serif", letterSpacing: "-2px" }}>11:42</div>
+        <div style={{ fontSize: "12px", color: "#888", marginTop: "2px", fontFamily: "'Roboto', sans-serif", fontWeight: 400 }}>Tue, Mar 15</div>
+        <div style={{ display: "flex", gap: "14px", margin: "28px 0 16px" }}>
+          {[0,1,2,3].map(i => (
+            <div key={i} style={{
+              width: "11px", height: "11px", borderRadius: "50%",
+              border: "2px solid " + (error ? "#ef4444" : "#555"),
+              background: i < dots.length ? (error ? "#ef4444" : "#fff") : "transparent",
+              transition: "all 0.15s ease",
+              animation: error ? "shake 0.4s ease" : "none",
+            }}/>
+          ))}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", padding: "0 50px", width: "100%" }}>
+          {gridDigits.map((n, i) => n !== null ? (
+            <button key={i} onClick={() => handleTap(n)} style={{
+              width: "100%", borderRadius: "50%", border: "none", background: "rgba(255,255,255,0.06)",
+              color: "#fff", fontSize: "24px", fontWeight: 300, cursor: "pointer", fontFamily: "'Roboto', sans-serif",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              transition: "background 0.1s ease", maxWidth: "60px", height: "60px", margin: "0 auto",
+            }}
+            onMouseDown={e => e.currentTarget.style.background = "rgba(255,255,255,0.15)"}
+            onMouseUp={e => e.currentTarget.style.background = "rgba(255,255,255,0.06)"}
+            onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,0.06)"}
+            >{n}</button>
+          ) : <div key={i}/>)}
+        </div>
+        {error && <div style={{ color: "#ef4444", fontSize: "11px", marginTop: "12px", fontFamily: "'Roboto', sans-serif" }}>Wrong PIN — try again</div>}
+      </div>
+      <div style={{ padding: "12px 16px 20px", width: "100%", textAlign: "center" }}>
+        {showHint && <div style={{ color: "#555", fontSize: "9px", fontFamily: "'IBM Plex Mono', monospace", animation: "fadeIn 0.5s ease" }}>PIN pad is scrambled · Decoy PIN: {DECOY_PIN} · Real PIN: {REAL_PIN}</div>}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Decoy Home ─── */
+function DecoyHome() {
+  const [tapped, setTapped] = useState(null);
+  const decoyApps = [
+    { name: "Tinder", icon: "\u{1F525}", color: "#ff6b6b" },
+    { name: "Instagram", icon: "\u{1F4F8}", color: "#e1306c" },
+    { name: "Facebook", icon: "\u{1F4D8}", color: "#1877f2" },
+    { name: "Netflix", icon: "\u{1F3AC}", color: "#e50914" },
+    { name: "Candy Crush", icon: "\u{1F36C}", color: "#f472b6" },
+    { name: "YouTube", icon: "\u25B6\uFE0F", color: "#ff0000" },
+    { name: "WhatsApp", icon: "\u{1F4AC}", color: "#25d366" },
+    { name: "Chrome", icon: "\u{1F310}", color: "#4285f4" },
+    { name: "Maps", icon: "\u{1F5FA}\uFE0F", color: "#34a853" },
+    { name: "Gmail", icon: "\u2709\uFE0F", color: "#ea4335" },
+    { name: "Photos", icon: "\u{1F5BC}\uFE0F", color: "#4285f4" },
+    { name: "Play Store", icon: "\u{1F6D2}", color: "#00c853" },
+  ];
+
+  const handleTap = (name) => { setTapped(name); setTimeout(() => setTapped(null), 1500); };
+
+  return (
+    <div style={{ height: "100%", display: "flex", flexDirection: "column", background: "linear-gradient(180deg, #1a1b2e 0%, #0f1118 100%)", position: "relative" }}>
+      <PixelStatusBar />
+      <div style={{ flex: 1, padding: "16px 20px", display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "14px", alignContent: "start", paddingTop: "20px" }}>
+        {decoyApps.map((app, i) => (
+          <button key={app.name} onClick={() => handleTap(app.name)} style={{
+            display: "flex", flexDirection: "column", alignItems: "center", gap: "6px",
+            background: "none", border: "none", cursor: "pointer",
+            animation: "fadeSlideUp 0.3s ease " + (i * 0.03) + "s both",
+          }}>
+            <div style={{
+              width: "48px", height: "48px", borderRadius: "14px",
+              background: "linear-gradient(135deg, " + app.color + "44, " + app.color + "22)",
+              border: "1px solid " + app.color + "33",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: "22px", transition: "transform 0.1s ease",
+              transform: tapped === app.name ? "scale(0.9)" : "scale(1)",
+            }}>{app.icon}</div>
+            <span style={{ color: "#aaa", fontSize: "9px", fontFamily: "'Roboto', sans-serif" }}>{app.name}</span>
+          </button>
+        ))}
+      </div>
+      {tapped && (
+        <div style={{
+          position: "absolute", bottom: "80px", left: "50%", transform: "translateX(-50%)",
+          background: "rgba(255,255,255,0.1)", backdropFilter: "blur(10px)",
+          padding: "10px 20px", borderRadius: "20px",
+          color: "#fff", fontSize: "12px", fontFamily: "'Roboto', sans-serif",
+          animation: "fadeIn 0.2s ease", whiteSpace: "nowrap",
+        }}>{tapped} is not responding</div>
+      )}
+      <div style={{ display: "flex", justifyContent: "center", padding: "8px 0 16px" }}>
+        <div style={{ width: "100px", height: "4px", borderRadius: "2px", background: "rgba(255,255,255,0.2)" }}/>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Real Home ─── */
+function RealHome({ onOpenCalc }) {
+  const realApps = [
+    { name: "Clock", icon: "\u{1F550}", action: null },
+    { name: "Calculator", icon: "\u{1F522}", action: "calc" },
+    { name: "Settings", icon: "\u2699\uFE0F", action: null },
+  ];
+
+  return (
+    <div style={{ height: "100%", display: "flex", flexDirection: "column", background: "#000" }}>
+      <PixelStatusBar />
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "20px", padding: "30px", position: "relative" }}>
+        <div style={{ position: "absolute", top: "8px", right: "14px", display: "flex", alignItems: "center", gap: "4px", opacity: 0.5 }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="1.5"><rect x="5" y="2" width="14" height="5" rx="1"/><rect x="3" y="7" width="18" height="15" rx="2"/><path d="M8 11v7M12 11v7M16 11v7" strokeLinecap="round"/></svg>
+          <span style={{ color: "#ef4444", fontSize: "8px", fontFamily: "'IBM Plex Mono', monospace" }}>WIPE</span>
+        </div>
+        <div style={{ display: "flex", gap: "24px" }}>
+          {realApps.map((app, i) => (
+            <button key={app.name} onClick={() => app.action === "calc" && onOpenCalc()} style={{
+              display: "flex", flexDirection: "column", alignItems: "center", gap: "8px",
+              background: "none", border: "none", cursor: app.action ? "pointer" : "default",
+              opacity: app.action ? 1 : 0.5, animation: "fadeSlideUp 0.4s ease " + (i * 0.1) + "s both",
+            }}>
+              <div style={{
+                width: "56px", height: "56px", borderRadius: "16px",
+                background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)",
+                display: "flex", alignItems: "center", justifyContent: "center", fontSize: "26px",
+                transition: "transform 0.15s ease",
+              }}
+              onMouseEnter={e => { if(app.action) e.currentTarget.style.transform = "scale(1.1)"; }}
+              onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
+              >{app.icon}</div>
+              <span style={{ color: "#888", fontSize: "10px", fontFamily: "'Roboto', sans-serif" }}>{app.name}</span>
+            </button>
+          ))}
+        </div>
+        <div style={{ marginTop: "30px", padding: "12px 20px", borderRadius: "12px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
+          <div style={{ color: "#444", fontSize: "9px", fontFamily: "'IBM Plex Mono', monospace", textAlign: "center", letterSpacing: "1px" }}>NO GPS · NO VOICE · NO EMAIL</div>
+        </div>
+      </div>
+      <div style={{ textAlign: "center", padding: "4px 0 8px" }}>
+        <div style={{ color: "#1a1a1a", fontSize: "8px", fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "1px" }}>ArcaneOS v2.1.4</div>
+      </div>
+      <div style={{ display: "flex", justifyContent: "center", padding: "0 0 14px" }}>
+        <div style={{ width: "100px", height: "4px", borderRadius: "2px", background: "rgba(255,255,255,0.15)" }}/>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Calculator ─── */
+function CalculatorScreen({ onBack, onSecretCode }) {
+  const [display, setDisplay] = useState("0");
+  const [buffer, setBuffer] = useState("");
+
+  const handlePress = (val) => {
+    if (val === "C") { setDisplay("0"); setBuffer(""); return; }
+    if (val === "=") {
+      const check = buffer + "=";
+      if (check === SECRET_CALC) { onSecretCode(); return; }
+      try { const clean = display.replace(/\u00d7/g, "*").replace(/\u00f7/g, "/"); setDisplay(String(eval(clean))); }
+      catch (e) { setDisplay("Error"); }
+      setBuffer(""); return;
+    }
+    const next = display === "0" && typeof val === "number" ? String(val) : display + val;
+    setDisplay(next);
+    if (typeof val === "number") setBuffer(b => b + val);
+  };
+
+  const buttons = [["C","\u00b1","%","\u00f7"],[7,8,9,"\u00d7"],[4,5,6,"-"],[1,2,3,"+"],[0,".","="]];
+
+  return (
+    <div style={{ height: "100%", display: "flex", flexDirection: "column", background: "#000" }}>
+      <div style={{ display: "flex", alignItems: "center", padding: "8px 16px", paddingTop: "12px" }}>
+        <button onClick={onBack} style={{ background: "none", border: "none", color: "#888", fontSize: "22px", cursor: "pointer", padding: "8px" }}>←</button>
+        <span style={{ color: "#888", fontSize: "14px", marginLeft: "4px", fontFamily: "'Roboto', sans-serif" }}>Calculator</span>
+      </div>
+      <div style={{ flex: 1, display: "flex", alignItems: "flex-end", justifyContent: "flex-end", padding: "20px" }}>
+        <div style={{ color: "#fff", fontSize: display.length > 8 ? "32px" : "48px", fontWeight: 300, fontFamily: "'Roboto', sans-serif", letterSpacing: "-1px", wordBreak: "break-all" }}>{display}</div>
+      </div>
+      <div style={{ padding: "0 10px 16px", display: "flex", flexDirection: "column", gap: "8px" }}>
+        {buttons.map((row, ri) => (
+          <div key={ri} style={{ display: "flex", gap: "8px", justifyContent: "center" }}>
+            {row.map((btn) => {
+              const isOp = typeof btn === "string" && ["\u00f7","\u00d7","-","+","="].includes(btn);
+              const isFunc = typeof btn === "string" && ["C","\u00b1","%"].includes(btn);
+              const isZero = btn === 0;
+              return (
+                <button key={String(btn)} onClick={() => handlePress(btn)} style={{
+                  width: isZero ? "calc(50% - 4px)" : "calc(25% - 6px)",
+                  height: "52px", borderRadius: "26px", border: "none", cursor: "pointer",
+                  fontSize: isOp ? "22px" : "19px", fontWeight: 400, fontFamily: "'Roboto', sans-serif",
+                  color: isFunc ? "#000" : "#fff",
+                  background: isOp ? "#4ade80" : isFunc ? "#a3a3a3" : "rgba(255,255,255,0.08)",
+                  transition: "all 0.1s ease",
+                }}
+                onMouseDown={e => e.target.style.opacity = "0.7"}
+                onMouseUp={e => e.target.style.opacity = "1"}
+                onMouseLeave={e => e.target.style.opacity = "1"}
+                >{btn}</button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Anom Login ─── */
+function AnomLogin({ onLogin }) {
+  const [anomId, setAnomId] = useState("");
+  const [pin, setPin] = useState("");
+  const [loading, setLoading] = useState(false);
+  const handleLogin = () => { setLoading(true); setTimeout(onLogin, 1500); };
+
+  return (
+    <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#000", padding: "30px" }}>
+      <div style={{
+        width: "72px", height: "72px", borderRadius: "18px",
+        background: "linear-gradient(135deg, #0a1a0f, #0d2818)", border: "1.5px solid rgba(0,255,136,0.3)",
+        display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "16px",
+        boxShadow: "0 0 40px rgba(0,255,136,0.1)", animation: "glowPulse 3s ease-in-out infinite",
+      }}>
+        <svg width="36" height="36" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#00ff88" strokeWidth="1.5"/><path d="M14 20 L18 24 L26 16" stroke="#00ff88" strokeWidth="2" fill="none" strokeLinecap="round"/></svg>
+      </div>
+      <div style={{ color: "#00ff88", fontSize: "22px", fontWeight: 700, letterSpacing: "6px", fontFamily: "'IBM Plex Mono', monospace", marginBottom: "4px" }}>ANOM</div>
+      <div style={{ color: "#333", fontSize: "9px", letterSpacing: "2px", fontFamily: "'IBM Plex Mono', monospace", marginBottom: "28px" }}>SECURE MESSAGING</div>
+      {!loading ? (
+        <React.Fragment>
+          <input placeholder="Enter Anom ID" value={anomId} onChange={e => setAnomId(e.target.value)}
+            style={{ width: "100%", padding: "12px 14px", borderRadius: "10px", border: "1px solid #1a1a1a", background: "#0a0a0a", color: "#fff", fontSize: "13px", fontFamily: "'IBM Plex Mono', monospace", outline: "none", marginBottom: "8px" }}
+            onFocus={e => e.target.style.borderColor = "#00ff88"} onBlur={e => e.target.style.borderColor = "#1a1a1a"} />
+          <input placeholder="PIN" type="password" value={pin} onChange={e => setPin(e.target.value)}
+            style={{ width: "100%", padding: "12px 14px", borderRadius: "10px", border: "1px solid #1a1a1a", background: "#0a0a0a", color: "#fff", fontSize: "13px", fontFamily: "'IBM Plex Mono', monospace", outline: "none", marginBottom: "18px" }}
+            onFocus={e => e.target.style.borderColor = "#00ff88"} onBlur={e => e.target.style.borderColor = "#1a1a1a"} />
+          <button onClick={handleLogin} style={{
+            width: "100%", padding: "12px", borderRadius: "10px", border: "none", cursor: "pointer",
+            background: "linear-gradient(135deg, #00ff88, #00cc6a)", color: "#000", fontSize: "13px", fontWeight: 700,
+            fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "2px",
+          }}>CONNECT</button>
+        </React.Fragment>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
+          <div style={{ width: "28px", height: "28px", borderRadius: "50%", border: "3px solid #111", borderTopColor: "#00ff88", animation: "spin 0.8s linear infinite" }}/>
+          <div style={{ color: "#00ff88", fontSize: "10px", fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "1px" }}>ESTABLISHING SECURE CONNECTION...</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── Anom Chat ─── */
+function AnomChat({ onReveal, onBack }) {
+  const [activeContact, setActiveContact] = useState(null);
+  const [newMsg, setNewMsg] = useState("");
+  const [messages, setMessages] = useState(FAKE_MESSAGES);
+  const chatEndRef = useRef(null);
+
+  useEffect(() => { if(chatEndRef.current) chatEndRef.current.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  const sendMessage = () => {
+    if (!newMsg.trim()) return;
+    setMessages(prev => [...prev, { from: "You", text: newMsg, time: "Now", sent: true }]);
+    setNewMsg("");
+  };
+
+  const FbiBtn = () => (
+    <button onClick={onReveal} style={{
+      marginLeft: "auto", background: "rgba(220,38,38,0.12)", border: "1px solid rgba(220,38,38,0.35)",
+      color: "#ef4444", fontSize: "10px", padding: "7px 12px", borderRadius: "8px",
+      cursor: "pointer", fontFamily: "'IBM Plex Mono', monospace", fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0,
+    }}>🔍 FBI VIEW</button>
+  );
+
+  if (!activeContact) {
+    return (
+      <div style={{ height: "100%", display: "flex", flexDirection: "column", background: "#000" }}>
+        <div style={{ padding: "10px 12px", borderBottom: "1px solid #111", display: "flex", alignItems: "center", gap: "8px" }}>
+          <button onClick={onBack} style={{ background: "none", border: "none", color: "#00ff88", fontSize: "20px", cursor: "pointer", padding: "6px" }}>←</button>
+          <span style={{ color: "#00ff88", fontSize: "15px", fontWeight: 700, fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "3px" }}>ANOM</span>
+          <FbiBtn />
+        </div>
+        <div style={{ flex: 1, overflowY: "auto" }}>
+          {FAKE_CONTACTS.map((c, i) => (
+            <button key={c.id} onClick={() => setActiveContact(c)} style={{
+              width: "100%", display: "flex", alignItems: "center", gap: "12px",
+              padding: "14px 16px", background: "none", border: "none", borderBottom: "1px solid #0a0a0a",
+              cursor: "pointer", animation: "fadeSlideUp 0.3s ease " + (i*0.05) + "s both", textAlign: "left",
+            }}
+            onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.02)"}
+            onMouseLeave={e => e.currentTarget.style.background = "none"}
+            >
+              <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: "#0d0d14", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "18px", position: "relative" }}>
+                {c.avatar}
+                <div style={{ position: "absolute", bottom: 0, right: 0, width: "10px", height: "10px", borderRadius: "50%", background: c.status === "online" ? "#00ff88" : "#333", border: "2px solid #000" }}/>
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ color: "#eee", fontSize: "13px", fontWeight: 500, fontFamily: "'Roboto', sans-serif" }}>{c.name}</div>
+                <div style={{ color: "#444", fontSize: "10px", fontFamily: "'Roboto', sans-serif" }}>{c.status === "online" ? "Active now" : "Last seen 2h ago"}</div>
+              </div>
+              {c.unread > 0 && (
+                <div style={{ background: "#00ff88", color: "#000", width: "20px", height: "20px", borderRadius: "50%", fontSize: "10px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{c.unread}</div>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ height: "100%", display: "flex", flexDirection: "column", background: "#000" }}>
+      <div style={{ padding: "10px 12px", borderBottom: "1px solid #111", display: "flex", alignItems: "center", gap: "8px" }}>
+        <button onClick={() => setActiveContact(null)} style={{ background: "none", border: "none", color: "#00ff88", fontSize: "20px", cursor: "pointer", padding: "6px" }}>←</button>
+        <div style={{ width: "30px", height: "30px", borderRadius: "50%", background: "#0d0d14", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px" }}>{activeContact.avatar}</div>
+        <div>
+          <div style={{ color: "#eee", fontSize: "12px", fontWeight: 600, fontFamily: "'Roboto', sans-serif" }}>{activeContact.name}</div>
+          <div style={{ color: "#00ff88", fontSize: "9px", fontFamily: "'IBM Plex Mono', monospace" }}>● Encrypted</div>
+        </div>
+        <FbiBtn />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", padding: "10px", display: "flex", flexDirection: "column", gap: "6px" }}>
+        <div style={{ textAlign: "center", padding: "6px", color: "#222", fontSize: "9px", fontFamily: "'IBM Plex Mono', monospace" }}>🔒 End-to-end encrypted</div>
+        {messages.map((m, i) => (
+          <div key={i} style={{ alignSelf: m.sent ? "flex-end" : "flex-start", maxWidth: "78%", animation: "fadeSlideUp 0.2s ease " + (i*0.04) + "s both" }}>
+            <div style={{
+              padding: "9px 13px",
+              borderRadius: m.sent ? "14px 14px 4px 14px" : "14px 14px 14px 4px",
+              background: m.sent ? "linear-gradient(135deg, #00cc6a, #009e55)" : "#111",
+              color: "#fff", fontSize: "12.5px", lineHeight: "1.4", fontFamily: "'Roboto', sans-serif",
+            }}>{m.text}</div>
+            <div style={{ color: "#333", fontSize: "8px", marginTop: "2px", textAlign: m.sent ? "right" : "left", fontFamily: "'IBM Plex Mono', monospace" }}>
+              {m.time} {m.sent && "✓✓"}
+            </div>
+          </div>
+        ))}
+        <div ref={chatEndRef}/>
+      </div>
+      <div style={{ padding: "8px 10px 14px", borderTop: "1px solid #111", display: "flex", gap: "8px", alignItems: "center" }}>
+        <input value={newMsg} onChange={e => setNewMsg(e.target.value)} onKeyDown={e => e.key === "Enter" && sendMessage()}
+          placeholder="Type a message..." style={{ flex: 1, padding: "10px 14px", borderRadius: "20px", border: "1px solid #1a1a1a", background: "#0a0a0a", color: "#fff", fontSize: "12px", outline: "none", fontFamily: "'Roboto', sans-serif" }} />
+        <button onClick={sendMessage} style={{
+          width: "34px", height: "34px", borderRadius: "50%", background: newMsg ? "#00ff88" : "#1a1a1a",
+          border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s ease",
+        }}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d={"M2 8l10-5-3 5 3 5z"} fill={newMsg ? "#000" : "#444"}/></svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── FBI Reveal ─── */
+function FBIReveal({ onBack }) {
+  const [stage, setStage] = useState(0);
+  useEffect(() => {
+    const t = [setTimeout(() => setStage(1), 700), setTimeout(() => setStage(2), 1800), setTimeout(() => setStage(3), 3000)];
+    return () => t.forEach(clearTimeout);
+  }, []);
+
+  const stats = [["Devices Monitored","12,000+"],["Messages Intercepted","27,000,000+"],["Criminal Orgs","300+"],["Countries","100+"],["Arrests","800+"],["Cocaine Seized","12+ tons"]];
+  const steps = [["\u{1F4F1}","User sends message via Anom"],["\u{1F4CB}","Hidden code copies to FBI proxy"],["\u{1F513}","FBI decrypts with master key"],["\u{1F5C4}\uFE0F","Catalogued at FBI San Diego"],["\u2696\uFE0F","Evidence compiled for prosecution"]];
+
+  return (
+    <div style={{ height: "100%", display: "flex", flexDirection: "column", background: "#000", position: "relative", overflow: "hidden" }}>
+      <div style={{ position: "absolute", inset: 0, background: "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(220,38,38,0.02) 2px, rgba(220,38,38,0.02) 4px)", pointerEvents: "none", zIndex: 10 }}/>
+      <div style={{ padding: "10px 14px", display: "flex", alignItems: "center", zIndex: 20 }}>
+        <button onClick={onBack} style={{ background: "none", border: "none", color: "#ef4444", fontSize: "20px", cursor: "pointer", padding: "6px" }}>←</button>
+        <span style={{ color: "#ef4444", fontSize: "11px", fontWeight: 700, marginLeft: "8px", fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "2px", animation: "blink 1s step-end infinite" }}>● OPERATION TROJAN SHIELD</span>
+      </div>
+      <div style={{ flex: 1, padding: "12px", overflowY: "auto", zIndex: 20, display: "flex", flexDirection: "column", gap: "10px" }}>
+        <div style={{ textAlign: "center", marginBottom: "6px", opacity: stage >= 0 ? 1 : 0, animation: "fadeSlideUp 0.5s ease" }}>
+          <div style={{ width: "60px", height: "60px", borderRadius: "50%", background: "linear-gradient(135deg, #1e3a5f, #0f1f36)", border: "2px solid #f59e0b", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 6px", boxShadow: "0 0 24px rgba(245,158,11,0.2)" }}>
+            <div style={{ color: "#f59e0b", fontSize: "16px", fontWeight: 900, fontFamily: "'Roboto', sans-serif" }}>FBI</div>
+          </div>
+          <div style={{ color: "#f59e0b", fontSize: "8px", fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "2px" }}>FEDERAL BUREAU OF INVESTIGATION</div>
+        </div>
+
+        {stage >= 1 && (
+          <div style={{ animation: "fadeSlideUp 0.4s ease" }}>
+            <div style={{ color: "#ef4444", fontSize: "9px", fontWeight: 700, marginBottom: "6px", fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "1px" }}>▶ INTERCEPTED COMMUNICATIONS</div>
+            {FAKE_MESSAGES.map((m, i) => (
+              <div key={i} style={{ padding: "7px 10px", marginBottom: "3px", background: "rgba(220,38,38,0.06)", borderRadius: "6px", borderLeft: "3px solid #ef4444", animation: "fadeSlideUp 0.2s ease " + (i*0.08) + "s both" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "1px" }}>
+                  <span style={{ color: "#ef4444", fontSize: "9px", fontWeight: 700, fontFamily: "'IBM Plex Mono', monospace" }}>{m.from === "You" ? "TARGET_001" : m.from.toUpperCase()}</span>
+                  <span style={{ color: "#333", fontSize: "8px", fontFamily: "'IBM Plex Mono', monospace" }}>{m.time}</span>
+                </div>
+                <div style={{ color: "#bbb", fontSize: "11px", fontFamily: "'IBM Plex Mono', monospace" }}>{m.text}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {stage >= 2 && (
+          <div style={{ animation: "fadeSlideUp 0.4s ease", background: "rgba(245,158,11,0.06)", border: "1px solid rgba(245,158,11,0.15)", borderRadius: "10px", padding: "12px" }}>
+            <div style={{ color: "#f59e0b", fontSize: "9px", fontWeight: 700, marginBottom: "8px", fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "1px" }}>▶ OPERATION STATISTICS</div>
+            {stats.map(([label, value], i) => (
+              <div key={label} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", borderBottom: "1px solid rgba(245,158,11,0.08)", animation: "fadeSlideUp 0.2s ease " + (i*0.06) + "s both" }}>
+                <span style={{ color: "#777", fontSize: "10px", fontFamily: "'Roboto', sans-serif" }}>{label}</span>
+                <span style={{ color: "#f59e0b", fontSize: "10px", fontWeight: 700, fontFamily: "'IBM Plex Mono', monospace" }}>{value}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {stage >= 3 && (
+          <div style={{ animation: "fadeSlideUp 0.4s ease", background: "rgba(0,255,136,0.04)", border: "1px solid rgba(0,255,136,0.1)", borderRadius: "10px", padding: "12px" }}>
+            <div style={{ color: "#00ff88", fontSize: "9px", fontWeight: 700, marginBottom: "8px", fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "1px" }}>▶ HOW THE BACKDOOR WORKED</div>
+            {steps.map(([icon, step], i) => (
+              <div key={i} style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "6px", animation: "fadeSlideUp 0.2s ease " + (i*0.08) + "s both" }}>
+                <div style={{ width: "24px", height: "24px", borderRadius: "6px", background: "rgba(0,255,136,0.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "12px", flexShrink: 0 }}>{icon}</div>
+                <span style={{ color: "#999", fontSize: "10px", fontFamily: "'Roboto', sans-serif", lineHeight: "1.3" }}>{step}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Instruction Panel ─── */
+function InstructionPanel({ phase }) {
+  const info = {
+    boot: { title: "ArcaneOS Boot", desc: "The phone boots into ArcaneOS \u2014 a custom Android ROM loaded onto Google Pixel 4a devices. Voice, email, and GPS were all stripped from the OS.", hint: null },
+    lock: { title: "Scrambled PIN", desc: "The lock screen scrambles digit positions each time to prevent shoulder-surfing. The phone has TWO different PIN codes that open entirely different home screens.", hint: "Decoy PIN: " + DECOY_PIN + " (fake apps) \u00b7 Real PIN: " + REAL_PIN + " (hidden apps)" },
+    decoy: { title: "Decoy Mode", desc: "Per Vice/Motherboard\u2019s analysis: entering one PIN shows Tinder, Instagram, Facebook, Netflix, Candy Crush \u2014 but none of the apps actually work. This fools anyone casually inspecting the device.", hint: "Tap any app to see it fail. Use the restart button to try the Real PIN." },
+    real_home: { title: "Hidden Mode", desc: "The real PIN reveals only three apps: Clock, Calculator, and Settings. No app store, no browser, no voice calls, no GPS. As one forum user wrote: \u2018I cannot install any apps because there is no App Store.\u2019", hint: "Tap Calculator to find the hidden Anom app." },
+    calculator: { title: "The Calculator Trick", desc: "A working calculator \u2014 but entering a specific number sequence opens the hidden Anom login. GrapheneOS developer Daniel Micay called it \u2018quite amusing security theater.\u2019", hint: "Type 147258 then press = to reveal Anom." },
+    anom_login: { title: "Anom Login", desc: "The concealed messaging app. Screen reads \u2018Enter Anom ID\u2019 and a password. Criminals believed this was impenetrably encrypted. The FBI sold 12,000+ of these devices to 300+ criminal organizations.", hint: "Click CONNECT to enter the messenger." },
+    anom_chat: { title: "Encrypted Chat", desc: "Users openly discussed drug shipments, money laundering, and assassination plots. Cocaine was concealed in cans of tuna and hollowed-out pineapples.", hint: "Send a message, then tap \u2018FBI VIEW\u2019 to see the surveillance side." },
+    fbi_reveal: { title: "FBI Monitoring", desc: "Every message was silently copied to FBI servers via a hidden extra encryption key. Over 3 years, 27 million messages were intercepted from 100+ countries. The operation culminated in 800+ arrests on June 8, 2021.", hint: null },
+  };
+
+  const i = info[phase] || info.boot;
+  const phases = Object.values(PHASE);
+  const idx = phases.indexOf(phase);
+
+  return (
+    <div style={{ background: "#0a0a0f", borderRadius: "16px", padding: "20px", border: "1px solid #1a1a1a", maxWidth: "300px", width: "100%" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
+        <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: phase === "fbi_reveal" ? "#ef4444" : "#4ade80", animation: "blink 2s step-end infinite" }}/>
+        <span style={{ color: phase === "fbi_reveal" ? "#ef4444" : "#4ade80", fontSize: "10px", fontWeight: 700, letterSpacing: "2px", fontFamily: "'IBM Plex Mono', monospace" }}>{i.title.toUpperCase()}</span>
+      </div>
+      <p style={{ color: "#999", fontSize: "12.5px", lineHeight: "1.6", fontFamily: "'Roboto', sans-serif", margin: "0 0 12px" }}>{i.desc}</p>
+      {i.hint && (
+        <div style={{ padding: "10px 12px", background: "rgba(245,158,11,0.06)", border: "1px solid rgba(245,158,11,0.15)", borderRadius: "8px", marginBottom: "12px" }}>
+          <div style={{ color: "#f59e0b", fontSize: "10.5px", fontWeight: 500, fontFamily: "'Roboto', sans-serif" }}>{"\u{1F4A1}"} {i.hint}</div>
+        </div>
+      )}
+      <div style={{ padding: "10px 12px", background: "rgba(255,255,255,0.02)", borderRadius: "8px", marginBottom: "14px", border: "1px solid rgba(255,255,255,0.04)" }}>
+        <div style={{ color: "#444", fontSize: "9px", fontFamily: "'IBM Plex Mono', monospace", marginBottom: "4px", letterSpacing: "1px" }}>SOURCE</div>
+        <div style={{ color: "#666", fontSize: "10px", fontFamily: "'Roboto', sans-serif", lineHeight: "1.4" }}>
+          Based on Motherboard/VICE analysis of a real Anom device (Google Pixel 4a, ArcaneOS) · Joseph Cox, July 2021
+        </div>
+      </div>
+      <div style={{ paddingTop: "12px", borderTop: "1px solid #1a1a1a" }}>
+        <div style={{ color: "#333", fontSize: "9px", letterSpacing: "1px", fontFamily: "'IBM Plex Mono', monospace", marginBottom: "8px" }}>STEP {idx + 1} OF {phases.length}</div>
+        <div style={{ display: "flex", gap: "3px" }}>
+          {phases.map((p, pi) => (
+            <div key={p} style={{ flex: 1, height: "3px", borderRadius: "2px", background: pi <= idx ? (phase === "fbi_reveal" ? "#ef4444" : "#4ade80") : "#1a1a1a", transition: "all 0.3s ease" }}/>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── MAIN APP ─── */
+function AnomPhoneDemo() {
+  const [phase, setPhase] = useState(PHASE.BOOT);
+  const handleUnlock = (mode) => { setPhase(mode === "decoy" ? PHASE.DECOY : PHASE.REAL_HOME); };
+  const resetToLock = () => setPhase(PHASE.LOCK);
+
+  return (
+    <div style={{
+      minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",
+      gap: "36px", padding: "30px",
+      background: "radial-gradient(ellipse at center, #08080e 0%, #040406 100%)",
+      flexWrap: "wrap",
+    }}>
+      {/* Title */}
+      <div style={{ position: "fixed", top: "16px", left: "50%", transform: "translateX(-50%)", textAlign: "center", zIndex: 50 }}>
+        <div style={{ color: "#fff", fontSize: "13px", fontWeight: 700, letterSpacing: "4px", fontFamily: "'IBM Plex Mono', monospace" }}>
+          ANOM PHONE <span style={{ color: "#444" }}>\u2014 INTERACTIVE DEMO</span>
+        </div>
+        <div style={{ color: "#333", fontSize: "9px", letterSpacing: "2px", marginTop: "3px", fontFamily: "'IBM Plex Mono', monospace" }}>
+          OPERATION TROJAN SHIELD · FBI / AFP · 2018\u20132021 · GOOGLE PIXEL 4a
+        </div>
+      </div>
+
+      {/* Pixel 4a Frame */}
+      <div style={{
+        width: "300px", height: "630px", borderRadius: "22px",
+        background: "linear-gradient(180deg, #1a1a1a, #111)", padding: "6px",
+        boxShadow: "0 0 0 1px rgba(255,255,255,0.04), 0 25px 60px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.04)",
+        position: "relative",
+      }}>
+        {/* Punch-hole camera */}
+        <div style={{ position: "absolute", top: "14px", left: "28px", width: "10px", height: "10px", borderRadius: "50%", background: "#000", zIndex: 30, boxShadow: "0 0 0 2px #1a1a1a", pointerEvents: "none" }}/>
+        {/* Power button */}
+        <div style={{ position: "absolute", top: "120px", right: "-3px", width: "3px", height: "35px", borderRadius: "0 2px 2px 0", background: "#2a2a2a" }}/>
+        {/* Volume */}
+        <div style={{ position: "absolute", top: "175px", right: "-3px", width: "3px", height: "55px", borderRadius: "0 2px 2px 0", background: "#2a2a2a" }}/>
+
+        {/* Screen */}
+        <div style={{ width: "100%", height: "100%", borderRadius: "18px", overflow: "hidden", background: "#000", position: "relative" }}>
+          {phase === PHASE.BOOT && <BootScreen onDone={() => setPhase(PHASE.LOCK)} />}
+          {phase === PHASE.LOCK && <LockScreen onUnlock={handleUnlock} />}
+          {phase === PHASE.DECOY && <DecoyHome />}
+          {phase === PHASE.REAL_HOME && <RealHome onOpenCalc={() => setPhase(PHASE.CALCULATOR)} />}
+          {phase === PHASE.CALCULATOR && <CalculatorScreen onBack={() => setPhase(PHASE.REAL_HOME)} onSecretCode={() => setPhase(PHASE.ANOM_LOGIN)} />}
+          {phase === PHASE.ANOM_LOGIN && <AnomLogin onLogin={() => setPhase(PHASE.ANOM_CHAT)} />}
+          {phase === PHASE.ANOM_CHAT && <AnomChat onReveal={() => setPhase(PHASE.FBI_REVEAL)} onBack={() => setPhase(PHASE.REAL_HOME)} />}
+          {phase === PHASE.FBI_REVEAL && <FBIReveal onBack={() => setPhase(PHASE.ANOM_CHAT)} />}
+        </div>
+
+        {/* Gesture bar */}
+        <div style={{ position: "absolute", bottom: "10px", left: "50%", transform: "translateX(-50%)", width: "90px", height: "4px", borderRadius: "2px", background: "rgba(255,255,255,0.12)" }}/>
+      </div>
+
+      {/* Instruction Panel */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+        <InstructionPanel phase={phase} />
+        {phase !== PHASE.BOOT && phase !== PHASE.LOCK && (
+          <button onClick={resetToLock} style={{
+            background: "rgba(255,255,255,0.03)", border: "1px solid #1a1a1a",
+            color: "#555", fontSize: "10px", padding: "10px", borderRadius: "10px",
+            cursor: "pointer", fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "1px",
+            transition: "all 0.2s ease", width: "100%", maxWidth: "300px",
+          }}
+          onMouseEnter={e => { e.target.style.borderColor = "#333"; e.target.style.color = "#888"; }}
+          onMouseLeave={e => { e.target.style.borderColor = "#1a1a1a"; e.target.style.color = "#555"; }}
+          >{"\u21BB"} RESTART DEMO (BACK TO LOCK SCREEN)</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<AnomPhoneDemo />);
+</script>
+</body>
+</html>
