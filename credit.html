@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jordan's Credit Score</title>
+<style>
+/* VOICE everyday classroom: a live, projected decision game for college students
+   IDEA a credit-monitoring score dial, the thing students will check on their own phones
+   PICTURE a large semicircle gauge (Poor to Excellent) whose marker swings when the class decides
+   COLOUR white ground, MNSU purple band, gold for the class's pick, credit-band colours only on the scale
+   TYPE Georgia headings + Calibri body (Bryan's course brand)
+   LAYOUT projector: gauge left, round + choices right; phone: header, gauge, choices stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141019);--ink:light-dark(#1d1626,#f1ecf6);--muted:light-dark(#5d5468,#b9afc6);--line:light-dark(#ddd6e6,#3a3047);--card:light-dark(#ffffff,#1d1725);--plum:light-dark(#4B2370,#2b1742);--gold:#F2B928;--goldtint:light-dark(#fdf3d6,#3a2f12);--up:light-dark(#1f7a35,#8fd49a);--down:light-dark(#b3261e,#ff8a80);--poor:#C8312F;--fair:#E8862A;--good:#E3BA2E;--vgood:#86BF66;--exc:#3B964A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:clamp(16px,1.25vw,22px)/1.45 Calibri,Carlito,"Segoe UI",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.top{background:var(--plum);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:12px max(3vw,16px)}
+.top h1{font-size:clamp(20px,1.8vw,30px);margin-right:auto}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.steps li{padding:4px 12px;border-radius:999px;font-size:clamp(13px,.9vw,16px);color:#e8dcf5;border:1px solid #ffffff40;white-space:nowrap}
+.steps li.on{background:var(--gold);color:#1d1626;border-color:var(--gold);font-weight:700}
+.steps li.done{color:#ffffffa0}
+#clock{font-variant-numeric:tabular-nums;font-size:clamp(14px,1vw,18px);color:#e8dcf5;white-space:nowrap}
+#clock.over{color:var(--gold);font-weight:700}
+.stage{flex:1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(16px,3vw,56px);padding:clamp(14px,2.2vw,40px) max(3vw,16px);overflow:auto;align-items:start}
+.pic{display:flex;flex-direction:column;gap:14px;align-self:center}
+#gauge{width:100%;max-height:54vh;display:block}
+#gauge text{font-family:Calibri,Carlito,"Segoe UI",system-ui,sans-serif;fill:var(--muted)}
+#gauge #num{font-family:Georgia,serif;fill:var(--ink);font-weight:700}
+.result{border-left:5px solid var(--gold);padding:4px 0 4px 16px}
+.result p{margin:0}
+.chip{font-weight:700;font-size:1.15em}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--muted)}
+.panel{display:flex;flex-direction:column;gap:14px;align-self:center}
+.kicker{margin:0;color:var(--muted);font-weight:700}
+.panel h2{font-size:clamp(28px,2.8vw,50px);line-height:1.08}
+.lede{margin:0;max-width:46em}
+.facts{margin:0;padding-left:1.1em}
+.facts li{margin:.2em 0}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;text-align:left;font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 16px;min-height:56px;cursor:pointer;transition:border-color .2s,background .2s,opacity .3s}
+.opt:hover{border-color:var(--muted)}
+.opt:focus-visible,.go:focus-visible,.foot button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.opt .k{grid-row:span 2;width:2.1em;height:2.1em;border-radius:50%;display:grid;place-items:center;background:var(--plum);color:#fff;font-weight:700}
+.opt .t{font-weight:600}
+.opt .d{color:var(--muted);font-size:.9em}
+.opt .out{grid-column:2;font-weight:700}
+.opt.picked{border-color:var(--gold);border-width:3px;background:var(--goldtint)}
+.opt.picked .k{background:var(--gold);color:#1d1626}
+.opt.viewing{border-color:var(--ink)}
+.opt.dim{opacity:.5}
+.prompt{margin:0;font-weight:700;color:var(--plum)}
+:root[data-theme=dark] .prompt{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .prompt{color:var(--gold)}}
+.prompt.flash{animation:fl .6s 2}
+@keyframes fl{50%{opacity:.25}}
+.go{align-self:flex-start;font:inherit;font-weight:700;background:var(--gold);color:#1d1626;border:0;border-radius:10px;padding:12px 24px;min-height:48px;cursor:pointer}
+.go:hover{filter:brightness(1.06)}
+.rows{display:grid;gap:14px}
+.rows.big{gap:26px}
+.rows.big .track{height:26px;border-radius:13px}
+.rows.big .dot{width:34px;height:34px;margin:-17px 0 0 -17px}
+.rows.big .rl b,.rows.big .rv{font-size:1.25em}
+.row{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) 3.6em;gap:12px;align-items:center}
+.row .rl{line-height:1.2}
+.row .rl small{display:block;color:var(--muted);font-size:.85em}
+.row .rl .v{display:block;font-weight:700;font-size:.85em;margin-top:2px}
+.track{position:relative;height:20px;border-radius:10px;background:linear-gradient(90deg,var(--poor) 0 50.91%,var(--fair) 50.91% 61.82%,var(--good) 61.82% 72.73%,var(--vgood) 72.73% 81.82%,var(--exc) 81.82% 100%)}
+.track .zone{position:absolute;top:-5px;bottom:-5px;left:58.18%;width:5.45%;background:repeating-linear-gradient(135deg,#1d162640 0 4px,transparent 4px 8px);border-left:2px dashed var(--ink);border-right:2px dashed var(--ink)}
+.dot,.ghost{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid var(--ink);background:var(--bg);transition:left 1.2s cubic-bezier(.2,.8,.2,1)}
+.ghost{width:14px;height:14px;margin:-7px 0 0 -7px;border-width:2px;opacity:.7}
+.rv{font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.axis{display:grid;grid-template-columns:minmax(7em,11em) minmax(0,1fr) 3.6em;gap:12px;color:var(--muted)}
+.axis div{position:relative;height:1.4em}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap;font-size:.8em}
+.zlab{font-weight:700;color:var(--ink)}
+.tiers{display:grid;gap:10px}
+.tier{border-radius:10px;padding:10px 14px;border:2px solid var(--line);background:var(--card)}
+.tier b{display:block}
+.tier.ok{border-color:var(--exc)}.tier.mid{border-color:var(--fair)}.tier.bad{border-color:var(--poor)}
+.v.ok{color:var(--up)}.v.mid{color:light-dark(#a3530a,#f5b26b)}.v.bad{color:var(--down)}
+.clockline{margin:0;font-weight:700}
+.foot{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px max(3vw,16px);border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+#src{flex:1 1 30em}
+.foot button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:36px;cursor:pointer}
+.keys{white-space:nowrap}
+#notes{position:fixed;right:16px;bottom:56px;width:min(520px,calc(100% - 32px));max-height:60vh;overflow:auto;background:var(--card);color:var(--ink);border:2px solid var(--plum);border-radius:12px;padding:14px 18px;font-size:16px;box-shadow:0 10px 30px #0004;z-index:5}
+#notes h3{margin:0 0 6px;font-family:Georgia,serif;font-size:18px}
+#notes p{margin:.4em 0}
+[hidden]{display:none!important}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.pic,.panel{align-self:start}#gauge{max-height:none;max-width:460px;margin:0 auto}}
+@media(max-width:600px){.steps{display:none}.keys{display:none}.row,.axis{grid-template-columns:6.5em minmax(0,1fr) 3em;gap:8px}}
+@media(prefers-reduced-motion:reduce){.dot,.ghost,.opt{transition:none}.prompt.flash{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Jordan's Credit Score</h1>
+  <ol class="steps" id="steps"></ol>
+  <span id="clock" title="Time since round 1 started">0:00</span>
+</header>
+<main class="stage">
+  <section class="pic" id="pic">
+    <svg id="gauge" viewBox="0 -14 400 246" role="img" aria-label="Credit score gauge">
+      <g id="bands"></g>
+      <g id="ticks"></g>
+      <path id="sweep" fill="none" stroke="var(--gold)" stroke-width="8" stroke-linecap="round"/>
+      <circle id="ghost" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>
+      <g id="mark"><circle r="17" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><circle id="markIn" r="9"/></g>
+      <text id="num" x="200" y="176" text-anchor="middle" font-size="70">599</text>
+      <text id="tier" x="200" y="210" text-anchor="middle" font-size="21">Fair</text>
+    </svg>
+    <div id="rows" class="rows" hidden></div>
+    <div id="result" class="result" hidden><p class="chip" id="chip"></p><p id="why"></p></div>
+  </section>
+  <section class="panel" id="panel"></section>
+</main>
+<footer class="foot">
+  <span id="src"></span>
+  <span class="keys">Space: next · 1–3: pick · ←: back · N: notes</span>
+  <button id="notesBtn" type="button">Notes</button>
+  <button id="restartBtn" type="button">Restart</button>
+</footer>
+<aside id="notes" hidden></aside>
+<script>
+{
+const START=599;
+const BANDS=[[300,580,'Poor','var(--poor)'],[580,640,'Fair','var(--fair)'],[640,700,'Good','var(--good)'],[700,750,'Very Good','var(--vgood)'],[750,851,'Excellent','var(--exc)']];
+const SCREENS=['intro','r1','r2','r3','closer'];
+const STEP_LABELS=['Meet Jordan','Round 1','Round 2','Round 3','Apartment'];
+const ROUNDS={
+  r1:{n:1,kind:'choice',title:'The maxed-out card',setup:"Jordan's card is close to its limit. Extra shifts over break mean Jordan finally has the cash to deal with it. What should Jordan do?",opts:[
+    {k:'A',t:'Pay it down to 10% of the limit',d:96,why:'Using less of your limit is one of the fastest ways to move a score. Jordan climbs from Fair to Good.'},
+    {k:'B',t:'Pay it off and close the card',d:10,why:"Closing Jordan's only card wipes out all of Jordan's available credit and thins an already thin file. Most of the payoff's benefit disappears."},
+    {k:'C',t:'Pay it off and keep the card open',d:103,why:'Zero balance, full limit still available. One decision, two tiers up.'}]},
+  r2:{n:2,kind:'choice',title:'The tight month',setup:"Jordan's hours got cut. Rent is due, and there isn't enough for every bill this month. What does Jordan do?",opts:[
+    {k:'A',t:"Skip this month's credit-card payment",d:-131,why:"One missed payment ends Jordan's perfect record and drops Jordan from Fair to Poor. People new to credit have the most to lose."},
+    {k:'B',t:"Skip this month's car payment",d:-117,why:'Almost as bad. Jordan has no track record yet to soften the hit.'},
+    {k:'C',t:'Make every payment on time, even if only the minimum, and cut back somewhere else',d:0,est:true,why:'No late payment, so no new damage. The card balance still costs interest, but the record stays clean.'}]},
+  r3:{n:3,kind:'people',title:'Why now matters',setup:'Three people each miss the same credit-card payment. Who loses the most points?',people:[
+    {k:'A',t:'Jordan',s:599,desc:'New to credit, perfect record so far',d:-131},
+    {k:'B',t:'Pat',s:826,desc:'Decades of on-time payments',d:-71},
+    {k:'C',t:'Sam',s:569,desc:'Long history, several recent missed payments',d:-19}],
+    why:"Jordan has no history to absorb the hit. Pat's decades of on-time payments cushion it. Sam's record was already damaged, so one more late mark barely registers. Right now, most of you are Jordan."}
+};
+const PATHS=[['Paid off, kept card open','Round 1, C',702],['Paid down to 10%','Round 1, A',695],['Paid off, closed card','Round 1, B',609],['Did nothing','Starting point',599],['Skipped car payment','Round 2, B',482],['Skipped card payment','Round 2, A',468]];
+const NOTES={
+  intro:['About 1 minute','Jordan is a sophomore, probably a lot like the people in the room. Quick hands: who has a credit card? A car loan?','Every round starts Jordan back at 599, so the class compares choices instead of stacking them.'],
+  r1:['About 3 minutes','Read the setup, count hands for A, B and C, and click the winner. Get two or three guesses for the point change, then reveal.','Many rooms pick B because it feels responsible. After the reveal, show the other choices. Key idea: utilization is your balance divided by your limit. Closing your only card takes your available credit to zero.'],
+  r2:['About 2.5 minutes','Same flow. Talking point: a payment a few days late usually costs a late fee. Lenders typically report it to the credit bureaus once it is 30 days past due. If money is short, call the lender before the due date.','Option C is not in the VantageScore data. It is shown as no late mark, no new damage.'],
+  r3:['About 1.5 minutes','Most rooms guess Pat, the 826, because Pat has the most points to lose. Reveal all three at once.','Key line: early on there is no history to cushion a mistake. That is exactly where your students are.'],
+  closer:['About 2 minutes','Each row is one of the Jordans from today. Click "Apply for the apartment."','Rent assumption: $1,300 a month for a two-bedroom, close to Mankato averages in 2026 listings. Point out that a deposit comes back and a guarantor fee does not. End on the 7-year line.']
+};
+const SRC_GAME='Point changes: VantageScore 3.0 calculations published in The Wall Street Journal’s Credit-Score Game (2019). Each round starts from 599; real results vary by person and scoring model.';
+const SRC_RENT='Rent: Mankato two-bedroom averages in 2026 listings (Apartments.com, Trulia, RentCafe). Landlord minimums: Zumper, RentCafe. Minnesota deposits: Hemlane, FindLaw. Guarantor fees: Experian, Redfin. Score changes: VantageScore 3.0 via WSJ (2019).';
+
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S={i:0,phase:'vote',pick:null,view:null,closer:false,shown:START,t0:null};
+let anim=null,tick=null;
+
+const band=s=>BANDS.find(b=>s>=b[0]&&s<b[1])||BANDS[0];
+const fmt=d=>d>0?'+'+d:d<0?'−'+Math.abs(d):'0';
+const cls=d=>d>0?'up':d<0?'down':'flat';
+const pct=s=>((s-300)/550*100).toFixed(2)+'%';
+const pt=(s,r)=>{const th=Math.PI*(1-(s-300)/550);return[200+r*Math.cos(th),200-r*Math.sin(th)]};
+const arc=(a,b,r)=>{const[x1,y1]=pt(Math.min(a,b),r),[x2,y2]=pt(Math.max(a,b),r);return`M${x1.toFixed(1)} ${y1.toFixed(1)}A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`};
+
+$('bands').innerHTML=BANDS.map(b=>`<path d="${arc(b[0]+1.6,Math.min(b[1],850)-1.6,153)}" fill="none" stroke="${b[3]}" stroke-width="34"/>`).join('');
+const TICKS=[[300,47,224],[850,353,224]].map(([v,x,y])=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="15">${v}</text>`)
+  .concat([580,640,700,750].map(v=>{const[x,y]=pt(v,189);return`<text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle" font-size="15">${v}</text>`}));
+$('ticks').innerHTML=TICKS.join('');
+
+function setGauge(v,showMove){
+  const [x,y]=pt(v,153),b=band(v);
+  $('mark').setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+  $('markIn').setAttribute('fill',b[3]);
+  $('num').textContent=Math.round(v);
+  $('tier').textContent=b[2];
+  const moved=showMove&&Math.abs(v-START)>=1;
+  $('sweep').setAttribute('d',moved?arc(START,v,124):'');
+  const [gx,gy]=pt(START,153);
+  $('ghost').setAttribute('transform',`translate(${gx.toFixed(1)} ${gy.toFixed(1)})`);
+  $('ghost').style.display=moved?'':'none';
+}
+function animateTo(target,showMove){
+  cancelAnimationFrame(anim);
+  const from=S.shown,dur=reduce?0:1100,t0=performance.now();
+  const step=now=>{const p=dur?Math.min(1,(now-t0)/dur):1,e=1-(1-p)**3;S.shown=from+(target-from)*e;setGauge(S.shown,showMove);if(p<1)anim=requestAnimationFrame(step);else{S.shown=target;setGauge(target,showMove)}};
+  anim=requestAnimationFrame(step);
+}
+
+function startClock(){
+  if(S.t0)return;S.t0=Date.now();
+  tick=setInterval(()=>{const s=Math.floor((Date.now()-S.t0)/1000);$('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('clock').classList.toggle('over',s>=600)},1000);
+}
+
+function optHTML(o,r){
+  const st=S.phase,isPick=o.k===S.pick,show=(st==='revealed'&&isPick)||st==='all';
+  const c=['opt',isPick?'picked':'',st==='revealed'&&!isPick?'dim':'',st==='all'&&o.k===S.view&&!isPick?'viewing':''].join(' ');
+  let out='';
+  if(r.kind==='choice'&&show){const e=START+o.d;out=`<span class="out ${cls(o.d)}">${o.d?fmt(o.d)+' points':'No change'} → ${e} ${band(e)[2]}${o.est?' (estimate)':''}</span>`}
+  const sub=r.kind==='people'?`<span class="d">${o.s} · ${o.desc}</span>`:'';
+  return`<button type="button" class="${c}" data-k="${o.k}"><span class="k">${o.k}</span><span class="t">${o.t}</span>${sub}${out}</button>`;
+}
+
+function render(){
+  const sc=SCREENS[S.i],r=ROUNDS[sc];
+  $('steps').innerHTML=STEP_LABELS.map((l,j)=>`<li class="${j===S.i?'on':j<S.i?'done':''}">${l}</li>`).join('');
+  const useGauge=sc==='intro'||(r&&r.kind==='choice');
+  $('gauge').style.display=useGauge?'':'none';$('rows').hidden=useGauge;$('rows').classList.toggle('big',sc==='r3');
+  $('src').textContent=sc==='closer'?SRC_RENT:SRC_GAME;
+  const n=NOTES[sc];$('notes').innerHTML=`<h3>Facilitator notes · ${n[0]}</h3>`+n.slice(1).map(p=>`<p>${p}</p>`).join('');
+  let h='';
+  if(sc==='intro'){
+    h=`<p class="kicker">Meet Jordan</p><h2>A sophomore, a few months into credit</h2>
+    <ul class="facts"><li>Opened a first credit card and a first car loan this year</li><li>The card is charged close to its limit</li><li>Has never missed a payment</li></ul>
+    <p class="lede">Jordan's score today is <b>599, Fair</b>. Every round starts Jordan back here, and the class decides what Jordan does.</p>
+    <button type="button" class="go" data-act="next">Start round 1</button>`;
+  } else if(r){
+    const items=r.kind==='choice'?r.opts:r.people;
+    const prompts={vote:r.kind==='people'?'Hands up: A, B or C? Click the class’s pick.':'Hands up for A, B or C. Click the class’s pick.',locked:r.kind==='people'?'Before the reveal: how many points does each one lose? Get a few guesses.':'Before the reveal: how many points up or down? Get two or three guesses.',revealed:r.kind==='people'?'':'',all:'Click any choice to see how it plays out.'};
+    const nextLabel=S.i===3?'Next: the apartment hunt':`Rewind to 599: round ${r.n+1}`;
+    const btn={vote:'',locked:'Reveal',revealed:r.kind==='choice'?'Show the other choices':nextLabel,all:S.i===2?'Rewind to 599: round 3':nextLabel}[S.phase];
+    h=`<p class="kicker">Round ${r.n} of 3</p><h2>${r.title}</h2><p class="lede">${r.setup}</p>
+    <div class="opts">${items.map(o=>optHTML(o,r)).join('')}</div>
+    ${r.kind==='people'&&S.phase==='revealed'?`<p class="lede">${r.why}</p>`:''}
+    ${prompts[S.phase]?`<p class="prompt" id="prompt">${prompts[S.phase]}</p>`:''}
+    ${btn?`<button type="button" class="go" data-act="next">${btn}</button>`:''}`;
+    if(r.kind==='people')renderPeople(r);
+  } else {
+    h=`<p class="kicker">The apartment hunt</p><h2>Next fall, Jordan applies for a two-bedroom</h2>
+    <p class="lede">About <b>$1,300 a month</b>, close to the Mankato average. Many landlords look for a score of at least 620 to 650.</p>`;
+    if(!S.closer)h+=`<p class="prompt">Which of these Jordans gets the keys?</p><button type="button" class="go" data-act="next">Apply for the apartment</button>`;
+    else h+=`<div class="tiers">
+      <div class="tier ok"><b>650 and up: approved</b>Standard terms. A deposit of about one month's rent, $1,300, that you get back.</div>
+      <div class="tier mid"><b>580 to 649: below many landlords' bar</b>Expect to need a parent as cosigner, or a bigger deposit. Minnesota doesn't cap deposits; one to two months is typical, up to about $2,600 up front.</div>
+      <div class="tier bad"><b>Under 580: often turned down</b>Or pay a lease-guarantor company 4% to 10% of a year's rent, about $624 to $1,560, and that fee doesn't come back.</div></div>
+      <p class="clockline">A late payment can stay on a credit report for up to 7 years. Miss one this spring, and it can still be there in 2034.</p>`;
+    renderCloser();
+  }
+  $('panel').innerHTML=h;
+  // result under gauge
+  const showRes=r&&r.kind==='choice'&&(S.phase==='revealed'||S.phase==='all')&&S.view;
+  $('result').hidden=!showRes;
+  if(showRes){const o=r.opts.find(x=>x.k===S.view),e=START+o.d,b0=band(START)[2],b1=band(e)[2];
+    $('chip').className='chip '+cls(o.d);
+    $('chip').textContent=(o.d?fmt(o.d)+' points':'No change')+' · '+(b0===b1?'stays '+b0:b0+' → '+b1)+(o.est?' (estimate: no late payment reported)':'');
+    $('why').textContent=o.why;}
+}
+
+function renderPeople(r){
+  const rev=S.phase==='revealed';
+  $('rows').innerHTML=`<div class="axis"><div></div><div><span style="left:0">300</span><span style="left:50.91%">580</span><span style="left:72.73%">700</span><span style="left:100%">850</span></div><div></div></div>`+
+    r.people.map(p=>`<div class="row"><div class="rl"><b>${p.t}</b><small>starts at ${p.s}</small></div>
+    <div class="track"><i class="ghost" style="left:${pct(p.s)}"></i><i class="dot" data-to="${pct(p.s+p.d)}" style="left:${pct(p.s)}"></i></div>
+    <div class="rv ${rev?'down':'flat'}">${rev?fmt(p.d):'?'}</div></div>`).join('');
+  if(rev)requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#rows .dot').forEach(d=>d.style.left=d.dataset.to)));
+}
+function verdict(s){return s>=650?['ok','Approved, standard deposit']:s>=580?['mid','Cosigner or bigger deposit']:['bad','Paid guarantor, or turned down']}
+function renderCloser(){
+  $('rows').innerHTML=`<div class="axis"><div></div><div><span style="left:0">300</span><span class="zlab" style="left:60.9%">620–650</span><span style="left:100%">850</span></div><div></div></div>`+
+    PATHS.map(([l,src,s])=>{const v=verdict(s);return`<div class="row"><div class="rl"><b>${l}</b><small>${src}</small>${S.closer?`<span class="v ${v[0]}">${v[1]}</span>`:''}</div>
+    <div class="track"><i class="zone"></i><i class="dot" style="left:${pct(s)}"></i></div><div class="rv">${s}</div></div>`}).join('');
+}
+
+function go(n){
+  S.i=Math.max(0,Math.min(SCREENS.length-1,n));S.phase='vote';S.pick=null;S.view=null;S.closer=false;
+  render();
+  if(Math.round(S.shown)!==START)animateTo(START,false);else setGauge(START,false);
+}
+function next(){
+  const sc=SCREENS[S.i],r=ROUNDS[sc];
+  if(sc==='intro'){startClock();go(1);return}
+  if(sc==='closer'){if(!S.closer){S.closer=true;render()}return}
+  if(S.phase==='vote'){const p=$('prompt');if(p){p.classList.remove('flash');void p.offsetWidth;p.classList.add('flash')}return}
+  if(S.phase==='locked'){S.phase='revealed';S.view=S.pick;render();
+    if(r.kind==='choice'){const o=r.opts.find(x=>x.k===S.pick);animateTo(START+o.d,true)}return}
+  if(S.phase==='revealed'&&r.kind==='choice'){S.phase='all';render();return}
+  go(S.i+1);
+}
+function pick(k){
+  const r=ROUNDS[SCREENS[S.i]];if(!r)return;
+  const items=r.kind==='choice'?r.opts:r.people;if(!items.some(o=>o.k===k))return;
+  if(S.phase==='vote'||S.phase==='locked'){S.pick=k;S.phase='locked';render();return}
+  if(S.phase==='all'){S.view=k;render();const o=r.opts.find(x=>x.k===k);animateTo(START+o.d,true)}
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.act==='next')next();
+  else if(b.dataset.k)pick(b.dataset.k);
+  else if(b.id==='notesBtn')$('notes').hidden=!$('notes').hidden;
+  else if(b.id==='restartBtn'){clearInterval(tick);S.t0=null;$('clock').textContent='0:00';$('clock').classList.remove('over');go(0)}
+  b.blur();
+});
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key;
+  if(k===' '||k==='ArrowRight'||k==='PageDown'){e.preventDefault();next()}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(S.i-1)}
+  else if('123'.includes(k)&&k.length===1)pick('ABC'[+k-1]);
+  else if(/^[abc]$/i.test(k))pick(k.toUpperCase());
+  else if(k==='n'||k==='N')$('notes').hidden=!$('notes').hidden;
+});
+
+setGauge(START,false);
+render();
+}
+</script>
+</body>
+</html>
